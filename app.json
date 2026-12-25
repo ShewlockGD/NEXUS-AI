@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "NEXUS AI",
+    "slug": "nexus-ai",
+    "scheme": "nexusai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router"
+    ],
+    "android": {
+      "package": "com.shewlockgd.nexusai",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0D14"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
