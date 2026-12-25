@@ -1,0 +1,268 @@
+import { useMemo, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+
+const C = {
+  bg: "#090C12",
+  panel: "#111722",
+  panel2: "#151E2B",
+  line: "#222D3D",
+  text: "#F3F6FC",
+  muted: "#8793A7",
+  accent: "#8B7CFF",
+  cyan: "#58D7E8",
+  green: "#5BD6A2",
+  amber: "#F2B96B",
+};
+
+const specialists = [
+  { name: "El Crítico", role: "Riesgos y contradicciones", icon: "shield-checkmark", color: "#FF8E8E" },
+  { name: "El Expansor", role: "Ideas y posibilidades", icon: "git-branch", color: "#B39BFF" },
+  { name: "El Investigador", role: "Fuentes y verificación", icon: "search", color: "#65D8E8" },
+  { name: "El Estratega", role: "Plan y prioridades", icon: "compass", color: "#F2B96B" },
+  { name: "El Ingeniero", role: "Arquitectura y código", icon: "code-slash", color: "#70A7FF" },
+  { name: "El Diseñador", role: "Experiencia e interfaz", icon: "color-palette", color: "#F18DCA" },
+  { name: "El Tester", role: "Pruebas y fallos", icon: "bug", color: "#5BD6A2" },
+  { name: "El Juez", role: "Evaluación final", icon: "scale", color: "#D3D9E4" },
+] as const;
+
+type Tab = "Inicio" | "Consejo" | "Especialistas" | "Proyectos";
+
+export default function HomeScreen() {
+  const [tab, setTab] = useState<Tab>("Inicio");
+  const [selected, setSelected] = useState<string[]>(["El Crítico", "El Investigador", "El Estratega"]);
+  const [showComposer, setShowComposer] = useState(false);
+
+  const selectedLabel = useMemo(() => selected.length === 1 ? "1 especialista" : `${selected.length} especialistas`, [selected.length]);
+
+  const toggleSpecialist = (name: string) => {
+    setSelected((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name]);
+  };
+
+  return (
+    <SafeAreaView style={s.safe}>
+      <View style={s.shell}>
+        <View style={s.topbar}>
+          <View style={s.brandRow}>
+            <View style={s.brandMark}><Ionicons name="aperture" size={21} color={C.accent} /></View>
+            <View>
+              <Text style={s.brand}>NEXUS <Text style={s.brandAccent}>AI</Text></Text>
+              <Text style={s.brandSub}>CONSEJO INTELIGENTE</Text>
+            </View>
+          </View>
+          <Pressable style={s.avatar} accessibilityLabel="Perfil">
+            <Text style={s.avatarText}>S</Text>
+          </Pressable>
+        </View>
+
+        <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+          <View style={s.eyebrowRow}>
+            <View style={s.liveDot} />
+            <Text style={s.eyebrow}>ESPACIO PRIVADO · TU CENTRO DE DECISIONES</Text>
+          </View>
+          <Text style={s.heroTitle}>Las ideas mejoran{ "\n" }cuando se <Text style={s.heroAccent}>confrontan.</Text></Text>
+          <Text style={s.heroCopy}>Reúne especialistas, escucha perspectivas distintas y convierte el debate en un plan claro.</Text>
+
+          <Pressable style={s.primaryButton} onPress={() => { setTab("Consejo"); setShowComposer(true); }}>
+            <Ionicons name="add" size={20} color="#FFFFFF" />
+            <Text style={s.primaryButtonText}>Crear una sesión</Text>
+            <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+          </Pressable>
+
+          <View style={s.statsRow}>
+            <Stat value="08" label="ESPECIALISTAS" />
+            <Stat value={String(selected.length).padStart(2, "0")} label="SELECCIONADOS" />
+            <Stat value="∞" label="POSIBILIDADES" />
+          </View>
+
+          <SectionHeader title="Tu consejo" action="Ver equipo" onAction={() => setTab("Especialistas")} />
+          <View style={s.teamCard}>
+            <View style={s.teamTop}>
+              <View>
+                <Text style={s.cardTitle}>Equipo disponible</Text>
+                <Text style={s.cardSub}>Elige quién participa en cada sesión.</Text>
+              </View>
+              <View style={s.countPill}><Text style={s.countText}>08 AGENTES</Text></View>
+            </View>
+            <View style={s.specialistGrid}>
+              {specialists.slice(0, 4).map((person) => (
+                <Pressable key={person.name} style={s.personMini} onPress={() => toggleSpecialist(person.name)}>
+                  <View style={[s.personIcon, { borderColor: person.color + "55", backgroundColor: person.color + "14" }]}>
+                    <Ionicons name={person.icon as any} size={17} color={person.color} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.personName}>{person.name}</Text>
+                    <Text style={s.personRole} numberOfLines={1}>{person.role}</Text>
+                  </View>
+                  <Ionicons name={selected.includes(person.name) ? "checkmark-circle" : "ellipse-outline"} size={18} color={selected.includes(person.name) ? C.green : C.muted} />
+                </Pressable>
+              ))}
+            </View>
+            <Pressable style={s.secondaryButton} onPress={() => setTab("Especialistas")}>
+              <Text style={s.secondaryButtonText}>Gestionar los 8 especialistas</Text>
+              <Ionicons name="chevron-forward" size={16} color={C.muted} />
+            </Pressable>
+          </View>
+
+          <SectionHeader title="Centro de sesiones" action="Historial" onAction={() => setTab("Consejo")} />
+          <View style={s.emptyCard}>
+            <View style={s.emptyIcon}><Ionicons name="chatbubbles-outline" size={23} color={C.accent} /></View>
+            <Text style={s.emptyTitle}>Tu primera conversación empieza aquí</Text>
+            <Text style={s.emptyCopy}>Todavía no hay sesiones guardadas. Crea una para reunir a tu consejo y explorar una idea.</Text>
+            <Pressable onPress={() => { setTab("Consejo"); setShowComposer(true); }}>
+              <Text style={s.textLink}>Preparar primera sesión <Ionicons name="arrow-forward" size={13} /></Text>
+            </Pressable>
+          </View>
+
+          <View style={s.notice}>
+            <Ionicons name="lock-closed-outline" size={16} color={C.cyan} />
+            <Text style={s.noticeText}>Tus proyectos y conversaciones serán privados. Las conexiones de IA se configurarán de forma segura.</Text>
+          </View>
+        </ScrollView>
+
+        {tab === "Especialistas" && (
+          <View style={s.overlay}>
+            <View style={s.sheet}>
+              <View style={s.sheetHandle} />
+              <View style={s.sheetHeader}>
+                <View><Text style={s.sheetTitle}>Especialistas</Text><Text style={s.sheetSub}>{selectedLabel} seleccionados</Text></View>
+                <Pressable onPress={() => setTab("Inicio")}><Ionicons name="close" size={23} color={C.muted} /></Pressable>
+              </View>
+              <ScrollView showsVerticalScrollIndicator={false}>
+                {specialists.map((person) => (
+                  <Pressable key={person.name} style={s.specialistRow} onPress={() => toggleSpecialist(person.name)}>
+                    <View style={[s.personIcon, { borderColor: person.color + "55", backgroundColor: person.color + "14" }]}>
+                      <Ionicons name={person.icon as any} size={19} color={person.color} />
+                    </View>
+                    <View style={{ flex: 1 }}><Text style={s.personName}>{person.name}</Text><Text style={s.personRole}>{person.role}</Text></View>
+                    <Ionicons name={selected.includes(person.name) ? "checkbox" : "square-outline"} size={21} color={selected.includes(person.name) ? C.accent : C.muted} />
+                  </Pressable>
+                ))}
+              </ScrollView>
+              <Pressable style={s.primaryButton} onPress={() => setTab("Inicio")}><Text style={s.primaryButtonText}>Confirmar selección · {selected.length}</Text></Pressable>
+            </View>
+          </View>
+        )}
+
+        {tab === "Consejo" && showComposer && (
+          <View style={s.overlay}>
+            <View style={s.sheet}>
+              <View style={s.sheetHandle} />
+              <View style={s.sheetHeader}>
+                <View><Text style={s.sheetTitle}>Nueva sesión</Text><Text style={s.sheetSub}>Prepara el espacio de debate</Text></View>
+                <Pressable onPress={() => { setShowComposer(false); setTab("Inicio"); }}><Ionicons name="close" size={23} color={C.muted} /></Pressable>
+              </View>
+              <View style={s.infoPanel}>
+                <Ionicons name="people-outline" size={19} color={C.accent} />
+                <Text style={s.infoText}>{selectedLabel} seleccionados. Elige los ocho desde el apartado Especialistas.</Text>
+              </View>
+              <Text style={s.fieldLabel}>CONTEXTO DE LA SESIÓN</Text>
+              <View style={s.placeholderField}><Text style={s.placeholderText}>En la siguiente fase podrás escribir tu idea, adjuntar archivos y elegir el modo de debate.</Text></View>
+              <Text style={s.fieldLabel}>MODO DE DEBATE</Text>
+              <View style={s.modeRow}><View style={s.modeChipActive}><Text style={s.modeChipTextActive}>Estructurado</Text></View><View style={s.modeChip}><Text style={s.modeChipText}>Libre</Text></View></View>
+              <Text style={s.helperNote}>La creación de sesiones reales se habilitará al conectar el motor de coordinación y los proveedores de IA.</Text>
+              <Pressable style={s.secondaryButton} onPress={() => { setShowComposer(false); setTab("Inicio"); }}><Text style={s.secondaryButtonText}>Volver al inicio</Text></Pressable>
+            </View>
+          </View>
+        )}
+
+        <View style={s.bottomNav}>
+          <NavItem icon="home" label="Inicio" active={tab === "Inicio"} onPress={() => { setTab("Inicio"); setShowComposer(false); }} />
+          <NavItem icon="chatbubbles" label="Consejo" active={tab === "Consejo"} onPress={() => { setTab("Consejo"); setShowComposer(true); }} />
+          <NavItem icon="people" label="Equipo" active={tab === "Especialistas"} onPress={() => { setTab("Especialistas"); setShowComposer(false); }} />
+          <NavItem icon="folder" label="Proyectos" active={tab === "Proyectos"} onPress={() => { setTab("Proyectos"); setShowComposer(false); }} />
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return <View style={s.stat}><Text style={s.statValue}>{value}</Text><Text style={s.statLabel}>{label}</Text></View>;
+}
+
+function SectionHeader({ title, action, onAction }: { title: string; action: string; onAction: () => void }) {
+  return <View style={s.sectionHeader}><Text style={s.sectionTitle}>{title}</Text><Pressable onPress={onAction}><Text style={s.sectionAction}>{action} <Ionicons name="chevron-forward" size={12} /></Text></Pressable></View>;
+}
+
+function NavItem({ icon, label, active, onPress }: { icon: any; label: string; active: boolean; onPress: () => void }) {
+  return <Pressable onPress={onPress} style={s.navItem}><Ionicons name={icon} size={20} color={active ? C.accent : C.muted} /><Text style={[s.navLabel, active && { color: C.text }]}>{label}</Text>{active && <View style={s.navDot} />}</Pressable>;
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  shell: { flex: 1, backgroundColor: C.bg },
+  topbar: { height: 66, paddingHorizontal: 21, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: "#18202C" },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  brandMark: { width: 38, height: 38, borderRadius: 13, backgroundColor: "#8B7CFF18", borderWidth: 1, borderColor: "#8B7CFF50", alignItems: "center", justifyContent: "center" },
+  brand: { color: C.text, fontSize: 16, fontWeight: "900", letterSpacing: 2 },
+  brandAccent: { color: C.accent },
+  brandSub: { color: C.muted, fontSize: 8, letterSpacing: 2, marginTop: 2 },
+  avatar: { width: 34, height: 34, borderRadius: 12, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: "center", justifyContent: "center" },
+  avatarText: { color: C.text, fontWeight: "800" },
+  content: { paddingHorizontal: 21, paddingTop: 24, paddingBottom: 32 },
+  eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.green },
+  eyebrow: { color: C.muted, fontSize: 9, fontWeight: "700", letterSpacing: 1.5 },
+  heroTitle: { color: C.text, fontSize: 35, lineHeight: 41, fontWeight: "800", letterSpacing: -1.3, marginTop: 16 },
+  heroAccent: { color: C.accent },
+  heroCopy: { color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 11, maxWidth: 310 },
+  primaryButton: { height: 51, borderRadius: 15, backgroundColor: C.accent, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 22, paddingHorizontal: 16 },
+  primaryButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800", flex: 1, textAlign: "center" },
+  statsRow: { flexDirection: "row", backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: 15, marginTop: 18, paddingVertical: 15 },
+  stat: { flex: 1, alignItems: "center", borderRightWidth: 1, borderRightColor: C.line },
+  statValue: { color: C.text, fontSize: 19, fontWeight: "800" },
+  statLabel: { color: C.muted, fontSize: 8, letterSpacing: 1, marginTop: 4, fontWeight: "700" },
+  sectionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 27, marginBottom: 12 },
+  sectionTitle: { color: C.text, fontSize: 16, fontWeight: "800" },
+  sectionAction: { color: C.muted, fontSize: 11, fontWeight: "600" },
+  teamCard: { backgroundColor: C.panel, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 15 },
+  teamTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  cardTitle: { color: C.text, fontSize: 13, fontWeight: "800" },
+  cardSub: { color: C.muted, fontSize: 10, marginTop: 4 },
+  countPill: { backgroundColor: "#8B7CFF1C", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 6 },
+  countText: { color: C.accent, fontSize: 8, fontWeight: "800", letterSpacing: 1 },
+  specialistGrid: { gap: 2 },
+  personMini: { minHeight: 49, flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, borderTopColor: "#202A38", paddingVertical: 7 },
+  personIcon: { width: 34, height: 34, borderRadius: 11, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  personName: { color: C.text, fontSize: 11, fontWeight: "700" },
+  personRole: { color: C.muted, fontSize: 9, marginTop: 3 },
+  secondaryButton: { minHeight: 43, borderTopWidth: 1, borderTopColor: C.line, marginTop: 8, paddingTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  secondaryButtonText: { color: "#C6CDE0", fontSize: 11, fontWeight: "700" },
+  emptyCard: { backgroundColor: C.panel, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 18, alignItems: "center" },
+  emptyIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: "#8B7CFF18", alignItems: "center", justifyContent: "center", marginBottom: 11 },
+  emptyTitle: { color: C.text, fontSize: 13, fontWeight: "800", textAlign: "center" },
+  emptyCopy: { color: C.muted, fontSize: 10, lineHeight: 16, textAlign: "center", marginTop: 7, maxWidth: 270 },
+  textLink: { color: C.accent, fontSize: 11, fontWeight: "800", marginTop: 13 },
+  notice: { flexDirection: "row", alignItems: "flex-start", gap: 9, marginTop: 19, padding: 13, borderRadius: 13, backgroundColor: "#58D7E810", borderWidth: 1, borderColor: "#58D7E825" },
+  noticeText: { color: C.muted, fontSize: 9, lineHeight: 14, flex: 1 },
+  bottomNav: { height: 66, borderTopWidth: 1, borderTopColor: "#1A2432", backgroundColor: "#0D121B", flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingHorizontal: 8 },
+  navItem: { alignItems: "center", justifyContent: "center", gap: 4, minWidth: 58 },
+  navLabel: { color: C.muted, fontSize: 9, fontWeight: "700" },
+  navDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: C.accent, position: "absolute", top: -7 },
+  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "#00000099", justifyContent: "flex-end", zIndex: 5 },
+  sheet: { backgroundColor: "#111824", borderTopLeftRadius: 25, borderTopRightRadius: 25, borderWidth: 1, borderColor: C.line, paddingHorizontal: 21, paddingTop: 10, paddingBottom: 28, maxHeight: "83%" },
+  sheetHandle: { width: 38, height: 4, borderRadius: 3, backgroundColor: "#3B4657", alignSelf: "center", marginBottom: 18 },
+  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 18 },
+  sheetTitle: { color: C.text, fontSize: 21, fontWeight: "800" },
+  sheetSub: { color: C.muted, fontSize: 11, marginTop: 4 },
+  specialistRow: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: C.line },
+  infoPanel: { flexDirection: "row", gap: 10, alignItems: "center", padding: 13, borderRadius: 13, backgroundColor: "#8B7CFF15", marginBottom: 20 },
+  infoText: { color: "#C5CBE0", fontSize: 11, lineHeight: 16, flex: 1 },
+  fieldLabel: { color: C.muted, fontSize: 9, fontWeight: "800", letterSpacing: 1.3, marginBottom: 9 },
+  placeholderField: { minHeight: 85, padding: 13, borderRadius: 13, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, marginBottom: 18 },
+  placeholderText: { color: "#677489", fontSize: 11, lineHeight: 17 },
+  modeRow: { flexDirection: "row", gap: 9, marginBottom: 13 },
+  modeChipActive: { borderRadius: 9, backgroundColor: "#8B7CFF25", borderWidth: 1, borderColor: "#8B7CFF70", paddingHorizontal: 13, paddingVertical: 9 },
+  modeChip: { borderRadius: 9, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, paddingHorizontal: 13, paddingVertical: 9 },
+  modeChipTextActive: { color: "#C8C0FF", fontSize: 10, fontWeight: "800" },
+  modeChipText: { color: C.muted, fontSize: 10, fontWeight: "700" },
+  helperNote: { color: C.muted, fontSize: 10, lineHeight: 15, marginBottom: 7 },
+});
