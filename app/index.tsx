@@ -128,7 +128,7 @@ function DashboardScreen() {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw userError ?? new Error("Tu sesión ya no está disponible.");
 
-      const title = prompt.replace(/\\s+/g, " ").slice(0, 70) || "Nueva sesión";
+      const title = prompt.replace(/\s+/g, " ").slice(0, 70) || "Nueva sesión";
       const { data: session, error } = await supabase
         .from("council_sessions")
         .insert({
