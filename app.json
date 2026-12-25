@@ -18,6 +18,11 @@
     },
     "experiments": {
       "typedRoutes": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "baseUrl": "/NEXUS-AI"
     }
   }
 }
