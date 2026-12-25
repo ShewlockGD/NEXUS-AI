@@ -83,6 +83,29 @@ function DashboardScreen() {
   const [idea, setIdea] = useState("");
   const [debateMode, setDebateMode] = useState<"structured" | "free">("structured");
   const [saving, setSaving] = useState(false);
+  const [savedSessions, setSavedSessions] = useState<Array<{
+    id: string; title: string; debate_mode: string; status: string; created_at: string;
+  }>>([]);
+
+  async function loadSessions() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data, error } = await supabase
+      .from("council_sessions")
+      .select("id, title, debate_mode, status, created_at")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(5);
+    if (error) {
+      Alert.alert("No se pudo cargar el historial", error.message);
+      return;
+    }
+    setSavedSessions(data ?? []);
+  }
+
+  useEffect(() => {
+    loadSessions();
+  }, []);
 
   const selectedLabel = useMemo(() => selected.length === 1 ? "1 especialista" : `${selected.length} especialistas`, [selected.length]);
 
@@ -139,6 +162,7 @@ function DashboardScreen() {
       );
       if (participantError) throw participantError;
 
+      await loadSessions();
       Alert.alert("Borrador guardado", "Tu sesión ya está guardada en NEXUS AI. El debate real se conectará en la siguiente fase.");
       setIdea("");
       setShowComposer(false);
@@ -216,14 +240,31 @@ function DashboardScreen() {
           </View>
 
           <SectionHeader title="Centro de sesiones" action="Historial" onAction={() => setTab("Consejo")} />
-          <View style={s.emptyCard}>
+{savedSessions.length > 0 ? (
+            <View style={s.sessionsList}>
+              {savedSessions.map((item) => (
+                <View key={item.id} style={s.sessionRow}>
+                  <View style={s.sessionIcon}><Ionicons name="chatbubble-ellipses-outline" size={18} color={C.accent} /></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.sessionTitle} numberOfLines={1}>{item.title}</Text>
+                    <Text style={s.sessionMeta}>{item.debate_mode === "free" ? "Debate libre" : "Debate estructurado"} · {new Date(item.created_at).toLocaleDateString()}</Text>
+                  </View>
+                  <View style={s.draftPill}><Text style={s.draftText}>{item.status === "draft" ? "BORRADOR" : item.status.toUpperCase()}</Text></View>
+                </View>
+              ))}
+              <Pressable style={s.secondaryButton} onPress={() => { setTab("Consejo"); setShowComposer(true); }}>
+                <Text style={s.secondaryButtonText}>Crear otra sesión</Text>
+                <Ionicons name="add" size={17} color={C.muted} />
+              </Pressable>
+            </View>
+          ) :           <View style={s.emptyCard}>
             <View style={s.emptyIcon}><Ionicons name="chatbubbles-outline" size={23} color={C.accent} /></View>
             <Text style={s.emptyTitle}>Tu primera conversación empieza aquí</Text>
             <Text style={s.emptyCopy}>Todavía no hay sesiones guardadas. Crea una para reunir a tu consejo y explorar una idea.</Text>
             <Pressable onPress={() => { setTab("Consejo"); setShowComposer(true); }}>
               <Text style={s.textLink}>Preparar primera sesión <Ionicons name="arrow-forward" size={13} /></Text>
             </Pressable>
-          </View>
+          </View>}
 
           <View style={s.notice}>
             <Ionicons name="lock-closed-outline" size={16} color={C.cyan} />
@@ -358,6 +399,13 @@ const s = StyleSheet.create({
   personRole: { color: C.muted, fontSize: 9, marginTop: 3 },
   secondaryButton: { minHeight: 43, borderTopWidth: 1, borderTopColor: C.line, marginTop: 8, paddingTop: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   secondaryButtonText: { color: "#C6CDE0", fontSize: 11, fontWeight: "700" },
+  sessionsList: { backgroundColor: C.panel, borderRadius: 18, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, paddingVertical: 4 },
+  sessionRow: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: 11, borderBottomWidth: 1, borderBottomColor: C.line },
+  sessionIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: "#8B7CFF18", alignItems: "center", justifyContent: "center" },
+  sessionTitle: { color: C.text, fontSize: 11, fontWeight: "700" },
+  sessionMeta: { color: C.muted, fontSize: 9, marginTop: 4 },
+  draftPill: { backgroundColor: "#F2B96B18", paddingHorizontal: 7, paddingVertical: 5, borderRadius: 7 },
+  draftText: { color: C.amber, fontSize: 7, fontWeight: "800", letterSpacing: 0.8 },
   emptyCard: { backgroundColor: C.panel, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 18, alignItems: "center" },
   emptyIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: "#8B7CFF18", alignItems: "center", justifyContent: "center", marginBottom: 11 },
   emptyTitle: { color: C.text, fontSize: 13, fontWeight: "800", textAlign: "center" },
