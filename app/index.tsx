@@ -1,13 +1,19 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
+  TextInput,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "../src/lib/supabase";
+import AuthScreen from "../src/components/AuthScreen";
 
 const C = {
   bg: "#090C12",
@@ -35,16 +41,114 @@ const specialists = [
 
 type Tab = "Inicio" | "Consejo" | "Especialistas" | "Proyectos";
 
+
 export default function HomeScreen() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!alive) return;
+      if (error) Alert.alert("Error de sesión", error.message);
+      setSession(data.session);
+      setChecking(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setChecking(false);
+    });
+    return () => {
+      alive = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  if (checking) {
+    return (
+      <SafeAreaView style={[s.safe, { alignItems: "center", justifyContent: "center" }]}>
+        <ActivityIndicator color={C.accent} size="large" />
+        <Text style={{ color: C.muted, marginTop: 12, fontSize: 11 }}>Conectando con NEXUS AI...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  return session ? <DashboardScreen /> : <AuthScreen />;
+}
+
+function DashboardScreen() {
   const [tab, setTab] = useState<Tab>("Inicio");
   const [selected, setSelected] = useState<string[]>(["El Crítico", "El Investigador", "El Estratega"]);
   const [showComposer, setShowComposer] = useState(false);
+  const [idea, setIdea] = useState("");
+  const [debateMode, setDebateMode] = useState<"structured" | "free">("structured");
+  const [saving, setSaving] = useState(false);
 
   const selectedLabel = useMemo(() => selected.length === 1 ? "1 especialista" : `${selected.length} especialistas`, [selected.length]);
 
   const toggleSpecialist = (name: string) => {
     setSelected((current) => current.includes(name) ? current.filter((item) => item !== name) : [...current, name]);
   };
+
+  async function saveDraft() {
+    const prompt = idea.trim();
+    if (!prompt) {
+      Alert.alert("Falta tu idea", "Escribe el contexto que quieres analizar.");
+      return;
+    }
+    if (selected.length === 0) {
+      Alert.alert("Elige especialistas", "Selecciona al menos un participante.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) throw userError ?? new Error("Tu sesión ya no está disponible.");
+
+      const title = prompt.replace(/\\s+/g, " ").slice(0, 70) || "Nueva sesión";
+      const { data: session, error } = await supabase
+        .from("council_sessions")
+        .insert({
+          owner_id: user.id,
+          title,
+          prompt,
+          debate_mode: debateMode,
+          status: "draft",
+          round_limit: 3,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+
+      const keyByName: Record<string, string> = {
+        "El Crítico": "critic",
+        "El Expansor": "expander",
+        "El Investigador": "researcher",
+        "El Estratega": "strategist",
+        "El Ingeniero": "engineer",
+        "El Diseñador": "designer",
+        "El Tester": "tester",
+        "El Juez": "judge",
+      };
+      const { error: participantError } = await supabase.from("session_participants").insert(
+        selected.map((name, index) => ({
+          session_id: session.id,
+          specialist_key: keyByName[name],
+          sort_order: index,
+        }))
+      );
+      if (participantError) throw participantError;
+
+      Alert.alert("Borrador guardado", "Tu sesión ya está guardada en NEXUS AI. El debate real se conectará en la siguiente fase.");
+      setIdea("");
+      setShowComposer(false);
+      setTab("Inicio");
+    } catch (error) {
+      Alert.alert("No se pudo guardar", error instanceof Error ? error.message : "Ocurrió un error inesperado.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <SafeAreaView style={s.safe}>
@@ -57,7 +161,7 @@ export default function HomeScreen() {
               <Text style={s.brandSub}>CONSEJO INTELIGENTE</Text>
             </View>
           </View>
-          <Pressable style={s.avatar} accessibilityLabel="Perfil">
+          <Pressable style={s.avatar} accessibilityLabel="Cerrar sesión" onPress={() => supabase.auth.signOut()}>
             <Text style={s.avatarText}>S</Text>
           </Pressable>
         </View>
@@ -164,10 +268,28 @@ export default function HomeScreen() {
                 <Text style={s.infoText}>{selectedLabel} seleccionados. Elige los ocho desde el apartado Especialistas.</Text>
               </View>
               <Text style={s.fieldLabel}>CONTEXTO DE LA SESIÓN</Text>
-              <View style={s.placeholderField}><Text style={s.placeholderText}>En la siguiente fase podrás escribir tu idea, adjuntar archivos y elegir el modo de debate.</Text></View>
+              <TextInput
+                value={idea}
+                onChangeText={setIdea}
+                placeholder="Describe tu idea, objetivo, dudas y restricciones..."
+                placeholderTextColor="#677489"
+                multiline
+                textAlignVertical="top"
+                style={s.ideaInput}
+              />
               <Text style={s.fieldLabel}>MODO DE DEBATE</Text>
-              <View style={s.modeRow}><View style={s.modeChipActive}><Text style={s.modeChipTextActive}>Estructurado</Text></View><View style={s.modeChip}><Text style={s.modeChipText}>Libre</Text></View></View>
-              <Text style={s.helperNote}>La creación de sesiones reales se habilitará al conectar el motor de coordinación y los proveedores de IA.</Text>
+              <View style={s.modeRow}>
+                <Pressable onPress={() => setDebateMode("structured")} style={debateMode === "structured" ? s.modeChipActive : s.modeChip}>
+                  <Text style={debateMode === "structured" ? s.modeChipTextActive : s.modeChipText}>Estructurado</Text>
+                </Pressable>
+                <Pressable onPress={() => setDebateMode("free")} style={debateMode === "free" ? s.modeChipActive : s.modeChip}>
+                  <Text style={debateMode === "free" ? s.modeChipTextActive : s.modeChipText}>Libre</Text>
+                </Pressable>
+              </View>
+              <Text style={s.helperNote}>Se guardará un borrador privado con los especialistas elegidos. Las respuestas de IA aún no están activadas.</Text>
+              <Pressable disabled={saving} style={[s.primaryButton, saving && { opacity: 0.6 }]} onPress={saveDraft}>
+                {saving ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryButtonText}>Guardar borrador</Text>}
+              </Pressable>
               <Pressable style={s.secondaryButton} onPress={() => { setShowComposer(false); setTab("Inicio"); }}><Text style={s.secondaryButtonText}>Volver al inicio</Text></Pressable>
             </View>
           </View>
@@ -257,8 +379,7 @@ const s = StyleSheet.create({
   infoPanel: { flexDirection: "row", gap: 10, alignItems: "center", padding: 13, borderRadius: 13, backgroundColor: "#8B7CFF15", marginBottom: 20 },
   infoText: { color: "#C5CBE0", fontSize: 11, lineHeight: 16, flex: 1 },
   fieldLabel: { color: C.muted, fontSize: 9, fontWeight: "800", letterSpacing: 1.3, marginBottom: 9 },
-  placeholderField: { minHeight: 85, padding: 13, borderRadius: 13, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, marginBottom: 18 },
-  placeholderText: { color: "#677489", fontSize: 11, lineHeight: 17 },
+  ideaInput: { minHeight: 105, padding: 13, borderRadius: 13, borderWidth: 1, borderColor: C.line, backgroundColor: C.bg, marginBottom: 18, color: C.text, fontSize: 12, lineHeight: 18 },
   modeRow: { flexDirection: "row", gap: 9, marginBottom: 13 },
   modeChipActive: { borderRadius: 9, backgroundColor: "#8B7CFF25", borderWidth: 1, borderColor: "#8B7CFF70", paddingHorizontal: 13, paddingVertical: 9 },
   modeChip: { borderRadius: 9, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, paddingHorizontal: 13, paddingVertical: 9 },
